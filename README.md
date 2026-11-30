@@ -117,6 +117,8 @@ The following methods were used for performance benchmarking:
 * [TOSICA](https://github.com/JackieHanLab/TOSICA)
 * [SCLSC](https://github.com/yaozhang/SCLSC)
 * [scSwinFormer](https://github.com/CSUBioGroup/scSwinFormer)
+* [Logistic Regression (LR)](https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression)
+* [Support Vector Machine (SVM)](https://scikit-learn.org/stable/modules/svm.html)
 
 ## Download Data
 
