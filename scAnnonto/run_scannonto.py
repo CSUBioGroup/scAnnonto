@@ -7,7 +7,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from scannonto import ScAnnontoConfig, run_scannonto
+from scAnnonto import scAnnontoConfig, run_scannonto
 
 
 def parse_args() -> argparse.Namespace:
@@ -45,7 +45,7 @@ def main() -> None:
     adata_ref = ad.read_h5ad(args.ref)
     adata_query = ad.read_h5ad(args.query)
 
-    config = ScAnnontoConfig(
+    config = scAnnontoConfig(
         epochs=args.epochs,
         batch_size=args.batch_size,
         lr=args.lr,

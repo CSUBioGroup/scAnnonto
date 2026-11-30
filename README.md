@@ -45,19 +45,19 @@ pip install -r requirements.txt
 
 ```text
 scAnnonto/
-|-- scannonto/
+|-- scAnnonto/
 |   |-- __init__.py       Public package interface
 |   |-- config.py         Default model and training hyperparameters
 |   |-- ontology.py       Cell Ontology parsing, 2,209 dual-block prototypes, and signed hierarchy weights
 |   |-- model.py          Dual-head cell encoder, MoCo momentum queue, and multi-relation losses
 |   |-- utils.py          Expression preprocessing, k-NN neighbor construction, and mini-batch sampling
 |   |-- scAnnonto.py      End-to-end training and full-vocabulary inference workflow
+|   |-- run_scannonto.py  Command-line training and annotation script
 |-- data/
 |   |-- cl.obo                        Cell Ontology release (2019-08-12)
 |   |-- cl2209_dual_prototypes.npz    Prebuilt 2,209 x 1,024 fixed structural-semantic prototypes
 |-- examples/
 |   |-- quickstart.py     Minimal end-to-end verification script
-|-- run_scannonto.py      Command-line training and annotation script
 |-- pyproject.toml
 |-- requirements.txt
 ```
@@ -70,12 +70,12 @@ Built-in Cell Ontology (`data/cl.obo`) and 2,209-term dual-block prototypes (`da
 
 ```python
 import anndata as ad
-from scannonto import ScAnnontoConfig, run_scannonto
+from scAnnonto import scAnnontoConfig, run_scannonto
 
 adata_ref = ad.read_h5ad("reference.h5ad")
 adata_query = ad.read_h5ad("query.h5ad")
 
-config = ScAnnontoConfig(epochs=30, device="cuda:0")
+config = scAnnontoConfig(epochs=30, device="cuda:0")
 result = run_scannonto(
     adata_ref=adata_ref,
     adata_query=adata_query,
@@ -93,7 +93,7 @@ result = run_scannonto(
 ### Command-Line Interface
 
 ```bash
-python run_scannonto.py \
+python -m scAnnonto.run_scannonto \
     --ref reference.h5ad \
     --query query.h5ad \
     --label-key cell_ontology_id \
@@ -134,14 +134,3 @@ This project is covered under the **MIT License**.
 If you have any questions, please feel free to contact us at:
 
 **Email:** [fkliu1023@csu.edu.cn](mailto:fkliu1023@csu.edu.cn)
-
-## Cite
-
-```bibtex
-@article{scAnnonto2026,
-  title   = {scAnnonto integrates ontology structure and text for reference-incomplete cell annotation},
-  author  = {},
-  journal = {},
-  year    = {2026}
-}
-```

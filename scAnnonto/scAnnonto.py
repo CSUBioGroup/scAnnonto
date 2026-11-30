@@ -7,7 +7,7 @@ import numpy as np
 import scipy.sparse as sp
 import torch
 
-from .config import ScAnnontoConfig
+from .config import scAnnontoConfig
 from .model import ScAnnontoNet
 from .ontology import CellOntology
 from .utils import (
@@ -19,15 +19,15 @@ from .utils import (
 )
 
 
-class ScAnnonto:
+class scAnnonto:
     """Ontology-grounded open-set single-cell annotation model.
 
     Connects single-cell transcriptomes to 2,209 fixed structural-semantic Cell Ontology
     prototypes through multi-relation-guided representation learning.
     """
 
-    def __init__(self, config: Optional[ScAnnontoConfig] = None) -> None:
-        self.config = config or ScAnnontoConfig()
+    def __init__(self, config: Optional[scAnnontoConfig] = None) -> None:
+        self.config = config or scAnnontoConfig()
         self.device = resolve_device(self.config.device)
         self.ontology = CellOntology(
             obo_path=self.config.obo_path,
@@ -44,7 +44,7 @@ class ScAnnonto:
         labels: List[str],
         feature_genes: Optional[List[str]] = None,
         verbose: bool = True,
-    ) -> "ScAnnonto":
+    ) -> "scAnnonto":
         """Train scAnnonto on a preprocessed reference expression matrix and CL labels."""
         set_seed(self.config.seed)
 
@@ -174,12 +174,12 @@ def run_scannonto(
     adata_ref: ad.AnnData,
     adata_query: ad.AnnData,
     label_key: str = "cell_ontology_id",
-    config: Optional[ScAnnontoConfig] = None,
+    config: Optional[scAnnontoConfig] = None,
     top_k: int = 5,
     verbose: bool = True,
 ) -> Dict[str, np.ndarray]:
     """End-to-end convenience wrapper for reference training and query annotation."""
-    cfg = config or ScAnnontoConfig()
+    cfg = config or scAnnontoConfig()
     if label_key not in adata_ref.obs:
         raise KeyError(f"Column '{label_key}' not found in adata_ref.obs.")
 
@@ -191,7 +191,7 @@ def run_scannonto(
     )
     labels = adata_ref.obs[label_key].astype(str).tolist()
 
-    runner = ScAnnonto(config=cfg)
+    runner = scAnnonto(config=cfg)
     runner.fit(X_ref, labels, feature_genes=genes, verbose=verbose)
     result = runner.predict(X_qry, top_k=top_k)
     result["model"] = runner

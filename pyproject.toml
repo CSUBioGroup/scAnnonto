@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "scannonto"
+name = "scAnnonto"
 version = "1.0.0"
 description = "Ontology-grounded open-set single-cell annotation integrating Cell Ontology structure and biomedical text"
 readme = "README.md"
@@ -20,4 +20,4 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["scannonto*"]
+include = ["scAnnonto*"]

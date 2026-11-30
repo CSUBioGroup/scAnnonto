@@ -1,11 +1,11 @@
 """scAnnonto: ontology-grounded open-set single-cell annotation."""
 
-from .config import ScAnnontoConfig
-from .scAnnonto import ScAnnonto, run_scannonto
+from .config import scAnnontoConfig
+from .scAnnonto import scAnnonto, run_scannonto
 
 __all__ = [
-    "ScAnnontoConfig",
-    "ScAnnonto",
+    "scAnnontoConfig",
+    "scAnnonto",
     "run_scannonto",
 ]
 __version__ = "1.0.0"

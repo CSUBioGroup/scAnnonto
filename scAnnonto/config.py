@@ -9,7 +9,7 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 @dataclass
-class ScAnnontoConfig:
+class scAnnontoConfig:
     """Default hyperparameters and paths for scAnnonto training and inference.
 
     Attributes:
@@ -41,18 +41,18 @@ class ScAnnontoConfig:
     """
 
     # Architecture
-    encoder_dims: Tuple[int, ...] = (1024, 512, 128)
+    encoder_dims: Tuple[int, ...] = (1024,)
     classifier_dims: Tuple[int, ...] = (256,)
     struct_dim: int = 256
     text_dim: int = 768
-    dropout: float = 0.1
+    dropout: float = 0.0
     use_contrastive_mlp: bool = True
 
     # Neighbour-guided momentum contrast (MoCo)
-    queue_size: int = 4096
+    queue_size: int = 65536
     momentum: float = 0.999
     temperature: float = 0.1
-    neighbor_weight: float = 0.5
+    neighbor_weight: float = 0.1
     n_neighbors: int = 3
 
     # Loss weights & cosine logit scale
@@ -62,10 +62,10 @@ class ScAnnontoConfig:
     gamma_hie: float = 1e-4
 
     # Optimization & preprocessing
-    epochs: int = 30
+    epochs: int = 15
     batch_size: int = 256
     lr: float = 1e-3
-    weight_decay: float = 1e-5
+    weight_decay: float = 0.0
     n_top_genes: Optional[int] = 2000
     preprocess: bool = True
     seed: int = 0

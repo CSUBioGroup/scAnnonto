@@ -4,7 +4,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from scannonto import ScAnnontoConfig, run_scannonto
+from scAnnonto import scAnnontoConfig, run_scannonto
 
 
 def make_synthetic_anndata(n_cells: int, n_genes: int, cl_ids: list, seed: int) -> ad.AnnData:
@@ -32,7 +32,7 @@ def main() -> None:
     adata_ref = make_synthetic_anndata(n_cells=320, n_genes=200, cl_ids=demo_types[:3], seed=0)
     adata_query = make_synthetic_anndata(n_cells=80, n_genes=200, cl_ids=demo_types, seed=1)
 
-    config = ScAnnontoConfig(
+    config = scAnnontoConfig(
         epochs=5,
         batch_size=64,
         queue_size=256,

@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .config import ScAnnontoConfig
+from .config import scAnnontoConfig
 
 
 class DualHeadCellEncoder(nn.Module):
@@ -18,7 +18,7 @@ class DualHeadCellEncoder(nn.Module):
       - contrastive projection q_i in R^{d_c}
     """
 
-    def __init__(self, in_features: int, config: ScAnnontoConfig) -> None:
+    def __init__(self, in_features: int, config: scAnnontoConfig) -> None:
         super().__init__()
         self.struct_dim = config.struct_dim
         self.proto_dim = config.proto_dim
@@ -82,7 +82,7 @@ class ScAnnontoNet(nn.Module):
         prototypes: np.ndarray,
         struct_prototypes: np.ndarray,
         seen_indices: np.ndarray,
-        config: ScAnnontoConfig,
+        config: scAnnontoConfig,
     ) -> None:
         super().__init__()
         self.config = config
