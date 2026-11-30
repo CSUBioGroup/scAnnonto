@@ -93,6 +93,7 @@ class scAnnonto:
         )
 
         self.loss_history = []
+        np.random.seed(self.config.seed)
         for epoch in range(self.config.epochs):
             self.model.train()
             sums = np.zeros(4, dtype=np.float64)
@@ -104,7 +105,6 @@ class scAnnonto:
                 neighbors,
                 weight_map,
                 batch_size=self.config.batch_size,
-                seed=self.config.seed + epoch,
             ):
                 bx_t = torch.as_tensor(bx, dtype=torch.float32, device=self.device)
                 bn_t = torch.as_tensor(bn, dtype=torch.float32, device=self.device)

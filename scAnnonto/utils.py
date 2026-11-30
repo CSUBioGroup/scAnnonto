@@ -1,5 +1,6 @@
 """Expression preprocessing, k-NN neighbor graph construction, and mini-batch utilities."""
 
+import math
 import random
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -7,7 +8,6 @@ import anndata as ad
 import numpy as np
 import scanpy as sc
 import scipy.sparse as sp
-from sklearn.decomposition import TruncatedSVD
 from sklearn.neighbors import NearestNeighbors
 import torch
 
@@ -19,6 +19,11 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
 
 def resolve_device(device: str) -> torch.device:
@@ -73,33 +78,50 @@ def build_within_type_neighbors(
     X: sp.csr_matrix,
     labels: Sequence[str],
     n_neighbors: int = 3,
-    n_pcs: int = 50,
     seed: int = 0,
 ) -> np.ndarray:
-    """Find n_neighbors expression-space nearest neighbors within each seen cell type."""
+    """Find top expression-space cosine neighbors filtered to matching seen cell types.
+
+    Uses hnswlib cosine HNSW when available (exact match to the paper's benchmark
+    pipeline), with a scikit-learn cosine NearestNeighbors fallback otherwise.
+    """
     n_cells = X.shape[0]
-    n_comp = min(n_pcs, X.shape[1] - 1, max(2, n_cells - 1))
-    svd = TruncatedSVD(n_components=n_comp, random_state=seed)
-    X_pca = svd.fit_transform(X).astype(np.float32)
-
     labels_arr = np.asarray(labels, dtype=str)
-    neighbors = np.zeros((n_cells, n_neighbors), dtype=np.int64)
+    X_dense = X.toarray().astype(np.float32) if sp.issparse(X) else np.asarray(X, dtype=np.float32)
+    k_query = min(max(20, 2 * n_neighbors + 1), n_cells)
 
-    for cl in np.unique(labels_arr):
-        idx = np.flatnonzero(labels_arr == cl)
-        if len(idx) == 1:
-            neighbors[idx] = idx[0]
-            continue
-        k_eff = min(n_neighbors + 1, len(idx))
-        nn = NearestNeighbors(n_neighbors=k_eff, metric="euclidean")
-        nn.fit(X_pca[idx])
-        local_nn = nn.kneighbors(X_pca[idx], return_distance=False)
-        # Drop self (column 0) and pad by cycling if a rare type has < n_neighbors+1 cells
-        nbrs = local_nn[:, 1:]
-        if nbrs.shape[1] < n_neighbors:
-            reps = (n_neighbors + nbrs.shape[1] - 1) // nbrs.shape[1]
-            nbrs = np.tile(nbrs, (1, reps))[:, :n_neighbors]
-        neighbors[idx] = idx[nbrs]
+    try:
+        import hnswlib
+
+        index = hnswlib.Index(space="cosine", dim=X_dense.shape[1])
+        index.init_index(
+            max_elements=max(95536, n_cells),
+            ef_construction=600,
+            random_seed=seed,
+            M=100,
+        )
+        index.set_num_threads(1)
+        index.set_ef(600)
+        index.add_items(X_dense)
+        raw_nbrs, _ = index.knn_query(X_dense, k=k_query)
+        raw_nbrs = raw_nbrs[:, 1:]
+    except ImportError:
+        nn = NearestNeighbors(n_neighbors=k_query, metric="cosine")
+        nn.fit(X_dense)
+        raw_nbrs = nn.kneighbors(X_dense, return_distance=False)[:, 1:]
+
+    neighbors = np.zeros((n_cells, n_neighbors), dtype=np.int64)
+    search_k = min(2 * n_neighbors, raw_nbrs.shape[1])
+    for i in range(n_cells):
+        count = 0
+        yi = labels_arr[i]
+        for j in range(search_k):
+            if count == n_neighbors:
+                break
+            nb_idx = int(raw_nbrs[i, j])
+            if labels_arr[nb_idx] == yi:
+                neighbors[i, count] = nb_idx
+                count += 1
 
     return neighbors
 
@@ -111,21 +133,28 @@ def iter_training_batches(
     neighbors: np.ndarray,
     weight_map: Dict[str, np.ndarray],
     batch_size: int = 256,
-    seed: int = 0,
+    n_sample_neighbors: int = 2,
 ) -> Iterator[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
-    """Yield shuffled mini-batches of (anchor_X, neighbor_X, y_local, hierarchy_W)."""
-    rng = np.random.default_rng(seed)
+    """Yield shuffled complete mini-batches of (anchor_X, neighbor_X, y_local, hierarchy_W)."""
     n = X.shape[0]
-    perm = rng.permutation(n)
+    perm = np.random.permutation(n)
     labels_arr = np.asarray(labels_str, dtype=str)
 
-    for start in range(0, n, batch_size):
-        idx = perm[start : start + batch_size]
+    n_complete = int(math.floor(n / batch_size))
+    if n_complete == 0:
+        starts = [(0, n)]
+    else:
+        starts = [(k * batch_size, (k + 1) * batch_size) for k in range(n_complete)]
+
+    k_sample = min(n_sample_neighbors, neighbors.shape[1])
+    for start, end in starts:
+        idx = perm[start:end]
         if len(idx) < 2:
             continue
-        bx = X[idx].toarray().astype(np.float32)
-        bn_idx = neighbors[idx].reshape(-1)
-        bn = X[bn_idx].toarray().astype(np.float32)
+        bx = X[idx].toarray().astype(np.float32) if sp.issparse(X) else np.asarray(X[idx], dtype=np.float32)
+        batch_nbrs = neighbors[idx]
+        bn_idx = np.array([np.random.choice(nei, k_sample) for nei in batch_nbrs], dtype=np.int64).reshape(-1)
+        bn = X[bn_idx].toarray().astype(np.float32) if sp.issparse(X) else np.asarray(X[bn_idx], dtype=np.float32)
         by = y_local[idx]
         bw = np.stack([weight_map[cl] for cl in labels_arr[idx]], axis=0).astype(np.float32)
         yield bx, bn, by, bw

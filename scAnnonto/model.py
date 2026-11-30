@@ -43,6 +43,10 @@ class DualHeadCellEncoder(nn.Module):
             c_prev = hdim
         cls_layers.append(nn.Linear(c_prev, config.proto_dim))
         self.classifier = nn.Sequential(*cls_layers)
+        # Zero-initialize the semantic block so early gradients follow the fixed semantic prototypes cleanly
+        with torch.no_grad():
+            self.classifier[-1].weight[config.struct_dim :].zero_()
+            self.classifier[-1].bias[config.struct_dim :].zero_()
 
         # Contrastive projection head
         if config.use_contrastive_mlp:
